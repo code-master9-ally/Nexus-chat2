@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>⚡ Nexus</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Courier New', 'Fira Code', monospace;
+            background: #0c0c0c;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+        
+        .nexus-container {
+            width: 100%;
+            max-width: 420px;
+            height: 600px;
+            background: #0a0a0a;
+            border: 1px solid #1a1a1a;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.15), inset 0 0 10px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .nexus-header {
+            background: #050505;
+            padding: 12px 16px;
+            border-bottom: 1px solid #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .nexus-header .prompt { color: #6c5ce7; font-weight: bold; font-size: 14px; }
+        .nexus-header .path { color: #10b981; font-size: 13px; }
+        .nexus-header .cursor { color: #6c5ce7; animation: blink 1s infinite; margin-left: auto; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        
+        .status-bar {
+            padding: 6px 16px;
+            background: #080808;
+            display: flex;
+            justify-content: space-between;
+            color: #4a4a6a;
+            font-size: 11px;
+            border-bottom: 1px solid #151515;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .status-bar .online { color: #10b981; }
+        .status-bar .online::before { content: '●'; margin-right: 4px; font-size: 8px; }
+        
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #060606;
+        }
+        
+        .messages-container::-webkit-scrollbar { width: 3px; }
+        .messages-container::-webkit-scrollbar-thumb { background: #2a2a4a; }
+        
+        .message {
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.2s;
+            max-width: 90%;
+        }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .message.own { align-self: flex-end; }
+        
+        .message-meta {
+            display: flex;
+            gap: 8px;
+            font-size: 10px;
+            margin-bottom: 3px;
+            color: #4a4a6a;
+            text-transform: uppercase;
+        }
+        
+        .message.own .message-meta { justify-content: flex-end; }
+        .message-name { color: #6c5ce7; font-weight: bold; }
+        .message-time { color: #3a3a5a; }
+        
+        .message-bubble {
+            padding: 10px 14px;
+            word-wrap: break-word;
+            font-size: 13px;
+            line-height: 1.4;
+            border: 1px solid;
+        }
+        
+        .message:not(.own) .message-bubble {
+            background: #0e0e15;
+            color: #c0c0e0;
+            border-color: #1a1a2e;
+            border-left: 3px solid #6c5ce7;
+        }
+        
+        .message.own .message-bubble {
+            background: #0a0a10;
+            color: #d0d0ff;
+            border-color: #1a1a2e;
+            border-right: 3px solid #10b981;
+            text-align: right;
+        }
+        
+        .system-message {
+            text-align: center;
+            color: #4a4a6a;
+            font-size: 10px;
+            padding: 4px;
+            text-transform: uppercase;
+            border-top: 1px solid #151515;
+            border-bottom: 1px solid #151515;
+            margin: 4px 0;
+        }
+        
+        .typing-indicator {
+            padding: 8px 16px;
+            color: #3a3a5a;
+            font-size: 10px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #080808;
+            border-top: 1px solid #151515;
+        }
+        
+        .typing-indicator span { display: flex; gap: 3px; }
+        .typing-indicator span i {
+            width: 4px; height: 4px;
+            background: #6c5ce7;
+            animation: typing 1.4s infinite;
+        }
+        .typing-indicator span i:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span i:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%,60%,100%{opacity:0.3} 30%{opacity:1} }
+        
+        .input-container {
+            background: #050505;
+            padding: 12px 16px;
+            border-top: 1px solid #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .input-prompt { color: #10b981; font-weight: bold; font-size: 14px; }
+        
+        .input-container input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #c0c0e0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            outline: none;
+        }
+        
+        .input-container input::placeholder { color: #2a2a4a; }
+        
+        .input-container button {
+            background: transparent;
+            border: 1px solid #2a2a4a;
+            color: #6c5ce7;
+            padding: 6px 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        
+        .input-container button:disabled { opacity: 0.3; }
+        
+        /* Name Entry Overlay */
+        .name-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #0a0a0a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .name-modal {
+            background: #0c0c0c;
+            border: 1px solid #1a1a1a;
+            padding: 30px;
+            width: 320px;
+            text-align: center;
+        }
+        
+        .name-modal h2 { color: #6c5ce7; font-size: 18px; font-weight: normal; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 8px; }
+        .name-modal .subtitle { color: #3a3a5a; font-size: 11px; margin-bottom: 24px; text-transform: uppercase; }
+        
+        .name-modal input {
+            width: 100%;
+            background: #050505;
+            border: 1px solid #1a1a1a;
+            padding: 12px;
+            color: #c0c0e0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            text-align: center;
+            outline: none;
+            margin-bottom: 16px;
+        }
+        
+        .name-modal input:focus { border-color: #6c5ce7; }
+        
+        .name-modal button {
+            width: 100%;
+            background: transparent;
+            border: 1px solid #6c5ce7;
+            color: #6c5ce7;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+        }
+        
+        .name-modal button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .error-text { color: #ef4444; font-size: 11px; margin-top: 8px; text-transform: uppercase; }
+    </style>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div class="name-overlay" id="nameOverlay">
+        <div class="name-modal">
+            <h2>// NEXUS //</h2>
+            <div class="subtitle">Establish Identity</div>
+            <input type="text" id="nameInput" placeholder="Enter handle" maxlength="20" autocomplete="off">
+            <button id="joinBtn">Connect</button>
+            <div class="error-text" id="errorText"></div>
+        </div>
+    </div>
+
+    <div class="nexus-container">
+        <div class="nexus-header">
+            <span class="prompt">$</span>
+            <span class="path">~/nexus/chat</span>
+            <span class="cursor">█</span>
+        </div>
+        
+        <div class="status-bar">
+            <span><span class="online"></span><span id="connStatus">OFFLINE</span></span>
+            <span>PEERS: <span id="userCount">0</span></span>
+            <span><span id="currentTime">--:--:--</span></span>
+        </div>
+        
+        <div class="messages-container" id="messagesContainer">
+            <div class="system-message">[ AWAITING CONNECTION ]</div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator" style="display: none;">
+            <span id="typingText">Someone is typing</span>
+            <span><i></i><i></i><i></i></span>
+        </div>
+        
+        <div class="input-container">
+            <span class="input-prompt">></span>
+            <input type="text" id="messageInput" placeholder="Transmit" autocomplete="off" disabled>
+            <button id="sendBtn" disabled>SEND</button>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        
+        const nameOverlay = document.getElementById('nameOverlay');
+        const nameInput = document.getElementById('nameInput');
+        const joinBtn = document.getElementById('joinBtn');
+        const errorText = document.getElementById('errorText');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const userCountSpan = document.getElementById('userCount');
+        const timeSpan = document.getElementById('currentTime');
+        const connStatus = document.getElementById('connStatus');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const typingText = document.getElementById('typingText');
+        
+        let userId = 'user-' + Math.random().toString(36).substr(2, 8);
+        let userName = '';
+        let isConnected = false;
+        let typingTimeout = null;
+        
+        function updateTime() {
+            const d = new Date();
+            timeSpan.textContent = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}:${d.getSeconds().toString().padStart(2,'0')}`;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function addMessage(text, isOwn, sender) {
+            const displayName = isOwn ? 'YOU' : (sender || 'UNKNOWN');
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${isOwn ? 'own' : ''}`;
+            msgDiv.innerHTML = `
+                <div class="message-meta">
+                    <span class="message-name">${displayName}</span>
+                    <span class="message-time">${time}</span>
+                </div>
+                <div class="message-bubble">${escapeHtml(text)}</div>
+            `;
+            messagesContainer.appendChild(msgDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function addSystemMessage(text) {
+            const div = document.createElement('div');
+            div.className = 'system-message';
+            div.textContent = `[ ${text} ]`;
+            messagesContainer.appendChild(div);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        // Socket connection established
+        socket.on('connect', () => {
+            connStatus.textContent = 'ONLINE';
+            isConnected = true;
+            addSystemMessage('CONNECTION ESTABLISHED');
+        });
+        
+        socket.on('disconnect', () => {
+            connStatus.textContent = 'OFFLINE';
+            isConnected = false;
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            addSystemMessage('CONNECTION LOST');
+        });
+        
+        socket.on('userCount', (count) => {
+            userCountSpan.textContent = count;
+        });
+        
+        socket.on('history', (history) => {
+            messagesContainer.innerHTML = '';
+            addSystemMessage('SECURE CHANNEL ACTIVE');
+            history.forEach(msg => {
+                addMessage(msg.text, msg.userId === userId, msg.sender);
+            });
+        });
+        
+        socket.on('message', (data) => {
+            addMessage(data.text, data.userId === userId, data.sender);
+        });
+        
+        socket.on('userJoined', (data) => {
+            addSystemMessage(`${data.name} JOINED`);
+        });
+        
+        socket.on('userLeft', (data) => {
+            addSystemMessage(`${data.name} LEFT`);
+        });
+        
+        socket.on('typing', (data) => {
+            if (data.userId !== userId) {
+                typingText.textContent = `${data.name} is typing`;
+                typingIndicator.style.display = 'flex';
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    typingIndicator.style.display = 'none';
+                }, 2000);
+            }
+        });
+        
+        // Join function - called when socket is ready
+        function performJoin() {
+            const name = nameInput.value.trim();
+            if (!name) {
+                errorText.textContent = 'Handle required';
+                return;
+            }
+            
+            userName = name;
+            nameOverlay.style.display = 'none';
+            messageInput.disabled = false;
+            sendBtn.disabled = false;
+            
+            socket.emit('join', { userId, name: userName });
+            addSystemMessage(`IDENTIFIED AS: ${userName}`);
+        }
+        
+        // Join button click
+        joinBtn.addEventListener('click', () => {
+            errorText.textContent = '';
+            joinBtn.textContent = 'CONNECTING...';
+            joinBtn.disabled = true;
+            
+            if (isConnected) {
+                performJoin();
+                joinBtn.textContent = 'Connect';
+                joinBtn.disabled = false;
+            } else {
+                // Wait for connection
+                const checkConnection = setInterval(() => {
+                    if (isConnected) {
+                        clearInterval(checkConnection);
+                        performJoin();
+                        joinBtn.textContent = 'Connect';
+                        joinBtn.disabled = false;
+                    }
+                }, 100);
+                
+                // Timeout after 5 seconds
+                setTimeout(() => {
+                    clearInterval(checkConnection);
+                    if (!userName) {
+                        errorText.textContent = 'Connection failed. Refresh.';
+                        joinBtn.textContent = 'Connect';
+                        joinBtn.disabled = false;
+                    }
+                }, 5000);
+            }
+        });
+        
+        nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                joinBtn.click();
+            }
+        });
+        
+        // Send message
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text || !userName) return;
+            
+            socket.emit('message', { text });
+            messageInput.value = '';
+            socket.emit('stopTyping');
+        }
+        
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        
+        // Typing indicator
+        let typingTimer = null;
+        messageInput.addEventListener('input', () => {
+            if (userName) {
+                socket.emit('typing', { name: userName, userId });
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(() => {
+                    socket.emit('stopTyping');
+                }, 1000);
+            }
+        });
+        
+        // Auto-focus name input
+        nameInput.focus();
+    </script>
+</body>
+</html>
